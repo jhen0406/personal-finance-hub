@@ -1,6 +1,6 @@
 # Personal Finance Hub
 
-整合 LINE 的記帳系統：在 LINE MINI App 記帳，依記帳資料估算每張信用卡的帳單，顯示在付款月曆上，並在繳款日前推播提醒。
+整合 LINE 的記帳系統：在 Web App（PWA）記帳，依記帳資料估算每張信用卡的帳單，顯示在付款月曆上，並在繳款日前推播提醒。
 
 ## 文件
 
@@ -37,12 +37,14 @@ src/app/      Next.js 頁面與 route handler：接收請求、呼叫 service、
 - **封存**：信用卡、消費類別、支付工具以 `archived_at` 封存，保留歷史交易的關聯。
 - **卡片資料**：只儲存卡號末四碼。
 
-## LINE
+## 登入與 LINE（ADR 0002）
 
-- 前端只是一個 MINI App，所有頁面用前端路由區分。
-- 身分以後端驗證過的 ID token 為準，再由後端發 httpOnly session cookie。
+- 前端是 PWA：同一個網站可從主畫面開啟，也可從 LINE 圖文選單開啟。
+- 登入只用第三方 OAuth，不保存密碼。v0.1 只接 LINE Login，手寫 authorization code flow，不使用認證套件。
+- 身分以伺服器端驗證過的 ID token 為準（`state`、`nonce`、audience、有效期限），再由後端發 session cookie；資料庫只存 session token 的雜湊。
+- 「登入身分」（`auth_identities`）與「LINE 提醒連結」（`line_links`）分開，`users` 不存任何登入來源的 ID。
 - 推播要符合 SPEC US-07 的合併與冪等規則：寫入 `reminder_logs`，並以唯一鍵防止重複發送。
-- MINI App channel 與 Messaging API channel 位於同一個 Provider，所以兩邊的 LINE user ID 相同。
+- LINE Login channel 與 Messaging API channel 位於同一個 Provider，所以兩邊的 LINE user ID 相同。
 
 ## 開發流程
 
@@ -59,7 +61,7 @@ src/app/      Next.js 頁面與 route handler：接收請求、呼叫 service、
 - **一個分支只做一件事**：通常對應 SPEC 的一個 US 或一個修正。
 - **透過 PR 合併回 `main`**，合併條件：
   1. CI 全部通過
-  2. 在 Vercel 預覽環境實際測試過；涉及 MINI App 的功能，要在手機的 LINE 裡測試
+  2. 在 Vercel 預覽環境實際測試過；涉及登入或 LINE 的功能，要在正式網址或本機實際走過一次（預覽網址無法完成 LINE 登入，見 ADR 0002）
   3. 我 review 過 diff
 - **PR 由我合併**，合併方式為 squash merge。你負責開 PR，並在描述中列出涵蓋的 SPEC AC 與測試方式。
 
